@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 3D Game Studio — Babylon.js</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Babylon.js & Loaders (CDN) -->
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+  <!-- JSZip for One-Click Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+  <!-- SCREEN 1: PROJECT HUB -->
+  <section id="hub-screen" class="screen active">
+    <header class="hub-header">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>AI 3D Game Studio</h1>
+      </div>
+      <button id="btn-open-create" class="btn primary">+ Create Your Project</button>
+    </header>
+
+    <main class="hub-main">
+      <p class="hub-subtitle">Apne browser-based 3D games yahan banayein, test karein aur SDK ke saath export karein.</p>
+      <div id="project-grid" class="project-grid"></div>
+    </main>
+  </section>
+
+  <!-- SCREEN 2: AI GAME EDITOR -->
+  <section id="editor-screen" class="screen">
+    <header class="editor-topbar">
+      <div class="topbar-left">
+        <button id="btn-back-hub" class="btn ghost">← Projects</button>
+        <h2 id="active-project-title">Untitled Game</h2>
+      </div>
+      <div class="topbar-center">
+        <div class="view-toggle">
+          <button id="btn-view-desktop" class="toggle-btn active">Desktop (16:9)</button>
+          <button id="btn-view-mobile" class="toggle-btn">Mobile (9:16)</button>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-run-code" class="btn secondary">▶ Run</button>
+        <button id="btn-open-export" class="btn primary">Export & SDK</button>
+      </div>
+    </header>
+
+    <div class="editor-workspace">
+      <!-- Left/Center: Preview + Asset Tray -->
+      <div class="editor-main-col">
+        <div class="preview-stage">
+          <div id="preview-frame" class="preview-frame desktop">
+            <canvas id="renderCanvas"></canvas>
+            <div id="error-badge" class="error-badge hidden">0 Errors</div>
+          </div>
+        </div>
+
+        <div class="asset-tray" id="asset-tray">
+          <div class="asset-tray-header">
+            <strong>3D Assets (.glb / .gltf)</strong>
+            <label class="btn small secondary file-label">
+              + Upload Model
+              <input type="file" id="asset-file-input" accept=".glb,.gltf" multiple hidden />
+            </label>
+          </div>
+          <div id="asset-list" class="asset-list">
+            <div class="asset-empty">Yahan apni free .glb / .gltf files drag-and-drop ya upload karein.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: AI Agent Panel -->
+      <aside class="ai-panel">
+        <div class="ai-section">
+          <label for="gemini-api-key">Gemini API Key</label>
+          <input type="password" id="gemini-api-key" placeholder="AIza..." />
+        </div>
+
+        <div class="ai-log" id="ai-log">
+          <div class="msg system">
+            AI Ready! Apna game prompt likhein ya puchein ki kaun-se .glb models chahiye.
+          </div>
+        </div>
+
+        <div class="ai-controls">
+          <textarea id="ai-prompt" rows="4" placeholder="Example: Ek 3D island game banao jisme neela paani, badal, halka dhuaan aur mera hero.glb model WASD se chale..."></textarea>
+          <div class="ai-actions">
+            <button id="btn-generate-ai" class="btn primary full">✨ Generate / Update Game</button>
+            <button id="btn-autofix-ai" class="btn warning full">👁 Check & Auto-Fix with AI</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- MODAL: CREATE PROJECT -->
+  <div id="modal-create" class="modal hidden">
+    <div class="modal-card">
+      <h3>Create Your Project</h3>
+      <input type="text" id="new-project-name" placeholder="Project Name (e.g. Sky Titans)" />
+      <div class="modal-actions">
+        <button id="btn-cancel-create" class="btn ghost">Cancel</button>
+        <button id="btn-confirm-create" class="btn primary">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXPORT & SDK -->
+  <div id="modal-export" class="modal hidden">
+    <div class="modal-card">
+      <h3>Export & SDK (.zip)</h3>
+      <label for="sdk-platform">Platform / SDK</label>
+      <select id="sdk-platform">
+        <option value="none">None (Clean HTML5 Build)</option>
+        <option value="gamemonetize">GameMonetize</option>
+        <option value="playgama">Playgama</option>
+      </select>
+      <label for="sdk-game-id">Game ID (optional)</label>
+      <input type="text" id="sdk-game-id" placeholder="Enter your Game ID" />
+      <div class="modal-actions">
+        <button id="btn-cancel-export" class="btn ghost">Cancel</button>
+        <button id="btn-confirm-export" class="btn primary">Download ZIP</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
