@@ -1,4 +1,4 @@
-// App State, Project Hub, Gemini AI Integration & Export
+ // App State, Project Hub, Gemini AI Integration & Export
 (function () {
   const STORAGE_KEY = "ai_game_studio_projects_v1";
   const API_KEY_STORAGE = "ai_game_studio_gemini_key";
@@ -138,7 +138,7 @@ ${activeProject.code || GameStudioEngine.getDefaultCode()}`;
 
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
