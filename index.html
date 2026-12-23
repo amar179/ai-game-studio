@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Babylon Studio v3</title>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#191b24;--line:#303442;--blue:#2563eb;--muted:#9ca3af}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef2ff;font:14px system-ui;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit}button{background:#292d3a;color:#fff;border:1px solid #41485b;border-radius:7px;padding:7px 10px;cursor:pointer}button:hover{background:#394155}button.primary{background:#2563eb;border-color:#3b82f6}button.run{background:#15803d;border-color:#22c55e;font-weight:700}button.danger{background:#7f1d1d;border-color:#b91c1c}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;background:#1b1d26;border-bottom:1px solid var(--line);flex-wrap:wrap}.brand{font-weight:800;color:#7db4ff;font-size:16px}.topgroup{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+select,input[type=text]{background:#242835;color:white;border:1px solid #41485b;border-radius:6px;padding:7px}
+.main{flex:1;min-height:0;display:flex;flex-direction:column}
+.preview-area{height:42%;min-height:230px;display:flex;justify-content:center;align-items:center;padding:10px;background:#0b0c10;position:relative}
+.preview-shell{height:min(100%, min(40vw, 520px));width:min(100%, min(40vw, 520px));aspect-ratio:1/1;position:relative;border:1px solid #465064;border-radius:12px;overflow:hidden;background:#8dbbe8;box-shadow:0 8px 30px #0008}
+#previewFrame{width:100%;height:100%;border:0;background:#8dbbe8}
+.preview-label{position:absolute;left:10px;top:9px;background:#111827cc;padding:4px 8px;border-radius:5px;font-size:11px;pointer-events:none}
+.workspace{height:58%;min-height:260px;display:grid;grid-template-columns:235px minmax(280px,1fr) 235px;border-top:1px solid var(--line);background:var(--panel)}
+.panel{min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}.panel:last-child{border:0}
+.panelhead{padding:8px;background:#20232e;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:12px}
+.list{overflow:auto;padding:7px;min-height:0;flex:1}.item{padding:7px;margin-bottom:5px;background:#242835;border:1px solid transparent;border-radius:6px;display:flex;align-items:center;gap:5px;cursor:pointer}.item:hover{border-color:#4b5872}.item.active{background:#1e3a70;border-color:#3978ef}.itemname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tag{font-size:10px;color:#9cc5ff;background:#34445f;padding:3px 5px;border-radius:4px}.tiny{padding:3px 6px;font-size:11px}
+#editor{flex:1;width:100%;resize:none;background:#0d0f15;color:#e5e7eb;border:0;outline:none;padding:12px;font:13px/1.55 ui-monospace,Consolas,monospace;tab-size:2}
+.editorbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.editorbar input{width:130px}
+.console{flex:1;overflow:auto;padding:8px;background:#0c0e13;font:12px ui-monospace,monospace}.log{padding:4px 0;border-bottom:1px solid #242835;overflow-wrap:anywhere}.ok{color:#4ade80}.err{color:#f87171}.info{color:#93c5fd}
+.sectiontitle{font-size:11px;color:#9ca3af;padding:7px 7px 3px;text-transform:uppercase;letter-spacing:.07em}
+.upload{display:inline-flex;align-items:center;gap:5px;background:#1d4ed8;padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px}
+input[type=file]{display:none}.hint{color:#9ca3af;font-size:11px;padding:6px;line-height:1.45}
+@media(max-width:900px){.workspace{grid-template-columns:190px minmax(240px,1fr)}.console-panel{display:none}.preview-shell{width:min(75vw,450px);height:min(100%,75vw,450px)}}
+@media(max-width:620px){body{height:auto;min-height:100vh;overflow:auto}.main{overflow:visible}.preview-area{height:340px;flex:none}.preview-shell{width:300px;height:300px}.workspace{height:auto;min-height:850px;display:flex;flex-direction:column}.panel{min-height:180px;border-right:0;border-bottom:1px solid var(--line)}.editor-panel{height:350px}.console-panel{display:flex;height:180px}.sidebar{height:300px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="topgroup"><span class="brand">Mini Babylon Studio v3</span><select id="projectSelect" title="Project"></select><button onclick="newProject()">+ New Project</button><button class="danger" onclick="removeProject()">Delete</button></div>
+ <div class="topgroup"><button onclick="runProject()" class="run">▶ Save & Run</button><button onclick="exportProject()">Export ZIP</button><button onclick="exportHTML()">Export HTML</button></div>
+</header>
+<main class="main">
+ <section class="preview-area"><div class="preview-shell"><iframe id="previewFrame" title="3D Preview"></iframe><span class="preview-label">SQUARE 3D PREVIEW</span></div></section>
+ <section class="workspace">
+  <aside class="panel sidebar">
+   <div class="panelhead"><span>📜 Scripts</span><button class="tiny" onclick="addScript()">+ New</button></div>
+   <div class="list" id="scriptList"></div>
+   <div class="panelhead"><span>📦 Models</span><label class="upload">+ Upload<input id="modelUpload" type="file" accept=".glb,.gltf,.zip" multiple></label></div>
+   <div class="list" id="modelList" style="max-height:28%"></div>
+   <div class="panelhead"><span>🎨 Textures</span><label class="upload">+ Upload<input id="textureUpload" type="file" accept="image/png,image/jpeg,image/webp" multiple></label></div>
+   <div class="list" id="textureList" style="max-height:25%"></div>
+  </aside>
+  <section class="panel editor-panel">
+   <div class="panelhead"><div class="editorbar"><span id="fileTitle">game.js</span><input id="renameInput" type="text" placeholder="Rename selected script"><button class="tiny" onclick="renameScript()">Rename</button><button class="tiny" onclick="moveScript(-1)">↑</button><button class="tiny" onclick="moveScript(1)">↓</button></div><div class="editorbar"><span id="saveStatus" class="ok">Saved</span><button class="tiny" onclick="deleteScript()">Delete</button></div></div>
+   <textarea id="editor" spellcheck="false" autocapitalize="off"></textarea>
+   <div class="hint">Scripts run in list order. Each file gets its own scope. Share values/functions between files through the global <b>STUDIO</b> object, e.g. <code>STUDIO.createIsland = function(){...}</code>.</div>
+  </section>
+  <aside class="panel console-panel"><div class="panelhead"><span>🐞 Console & Errors</span><button class="tiny" onclick="clearConsole()">Clear</button></div><div id="console" class="console"></div></aside>
+ </section>
+</main>
+<script>
+"use strict";
+const DB_NAME="mini_babylon_studio_v3", DB_VERSION=1, STORE="records";
+const $=id=>document.getElementById(id);
+const DEFAULT_CODE=`// 01 - game.js (main entry)
+// STUDIO.scene, STUDIO.engine, STUDIO.canvas are ready.
+// Add more scripts from the left panel and use STUDIO to share functions.
+
+const ground = BABYLON.MeshBuilder.CreateGround("ground", {width:24, height:24}, scene);
+const groundMat = new BABYLON.StandardMaterial("groundMat", scene);
+groundMat.diffuseColor = new BABYLON.Color3(0.22, 0.48, 0.2);
+ground.material = groundMat;
+
+const box = BABYLON.MeshBuilder.CreateBox("sampleBox", {size:2}, scene);
+box.position.y = 1;
+const mat = new BABYLON.StandardMaterial("boxMat", scene);
+mat.diffuseColor = new BABYLON.Color3(0.1, 0.55, 0.95);
+box.material = mat;
+
+STUDIO.sampleBox = box;
+console.log("Main scene ready. Add more scripts!");
+`;
+let db, data={activeProjectId:"project-1",projects:[]}, activeScript=0, dirtyTimer;
+let runtimeUrls={};
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function dbPut(key,value){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+function dbGet(key){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly"),r=tx.objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+function dbDel(key){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+function project(){return data.projects.find(p=>p.id===data.activeProjectId)||data.projects[0];}
+function assetKey(pid,id){return "asset:"+pid+":"+id;}
+function say(msg,type="info"){const d=document.createElement("div");d.className="log "+type;d.textContent=String(msg);$("console").appendChild(d);$("console").scrollTop=$("console").scrollHeight;}
+function clearConsole(){$("console").innerHTML="";}
+function persist(){return dbPut("studio-data",data).then(()=>{$("saveStatus").textContent="Saved ✓";$("saveStatus").className="ok";}).catch(e=>say("Save failed: "+e.message,"err"));}
+function scheduleSave(){$("saveStatus").textContent="Saving…";$("saveStatus").className="info";clearTimeout(dirtyTimer);dirtyTimer=setTimeout(()=>{saveEditor();persist();},350);}
+function saveEditor(){const p=project();if(p&&p.scripts[activeScript])p.scripts[activeScript].code=$("editor").value;}
+function render(){
+ const p=project(); if(!p)return;
+ $("projectSelect").innerHTML="";data.projects.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;o.selected=x.id===data.activeProjectId;$("projectSelect").appendChild(o);});
+ $("scriptList").innerHTML="";p.scripts.forEach((s,i)=>{const el=document.createElement("div");el.className="item"+(i===activeScript?" active":"");const n=document.createElement("span");n.className="itemname";n.textContent=s.name;const t=document.createElement("span");t.className="tag";t.textContent=(i+1);el.append(n,t);el.onclick=()=>{saveEditor();activeScript=i;render();persist();};$("scriptList").appendChild(el);});
+ const s=p.scripts[activeScript]||p.scripts[0];if(s){$("fileTitle").textContent=s.name;$("editor").value=s.code;$("renameInput").value=s.name;}
+ renderAssets(p);
+}
+function renderAssets(p){
+ $("modelList").innerHTML="";$("textureList").innerHTML="";
+ const add=(container,a,kind)=>{const el=document.createElement("div");el.className="item";const n=document.createElement("span");n.className="itemname";n.textContent=a.name;n.title="Click to copy asset ID";n.onclick=()=>{navigator.clipboard?.writeText(a.id);say("Copied "+a.id,"ok");};const b=document.createElement("span");b.className="tag";b.textContent=a.id;const del=document.createElement("button");del.className="tiny danger";del.textContent="×";del.onclick=async e=>{e.stopPropagation();if(!confirm("Delete "+a.name+"?"))return;await dbDel(assetKey(p.id,a.id));p.assets=p.assets.filter(x=>x.id!==a.id);await persist();render();};el.append(n,b,del);el.ondblclick=()=>previewAsset(a,kind);container.appendChild(el);};
+ (p.assets||[]).filter(a=>a.kind==="model").forEach(a=>add($("modelList"),a,"model"));
+ (p.assets||[]).filter(a=>a.kind==="texture").forEach(a=>add($("textureList"),a,"texture"));
+ if(!$("modelList").children.length)$("modelList").innerHTML='<div class="hint">No models uploaded yet.</div>';
+ if(!$("textureList").children.length)$("textureList").innerHTML='<div class="hint">No textures uploaded yet.</div>';
+}
+function addScript(){saveEditor();const p=project();const name=prompt("Script filename?","script"+(p.scripts.length+1)+".js");if(!name)return;const file=name.endsWith(".js")?name:name+".js";if(p.scripts.some(s=>s.name===file)){alert("That filename already exists.");return;}p.scripts.push({name:file,code:"// "+file+"\\n// Use STUDIO to share functions and objects between scripts.\\n"});activeScript=p.scripts.length-1;render();persist();}
+function renameScript(){const p=project(),s=p.scripts[activeScript],v=$("renameInput").value.trim();if(!s||!v)return;s.name=v.endsWith(".js")?v:v+".js";render();persist();}
+function deleteScript(){const p=project();if(p.scripts.length<2){alert("At least one script is required.");return;}if(!confirm("Delete selected script?"))return;p.scripts.splice(activeScript,1);activeScript=Math.max(0,activeScript-1);render();persist();}
+function moveScript(dir){const p=project(),to=activeScript+dir;if(to<0||to>=p.scripts.length)return;saveEditor();[p.scripts[activeScript],p.scripts[to]]=[p.scripts[to],p.scripts[activeScript]];activeScript=to;render();persist();}
+async function newProject(){saveEditor();const name=prompt("Project name?","Game "+(data.projects.length+1));if(!name)return;const p={id:"p-"+crypto.randomUUID(),name,scripts:[{name:"game.js",code:DEFAULT_CODE}],assets:[]};data.projects.push(p);data.activeProjectId=p.id;activeScript=0;await persist();render();runProject();}
+async function removeProject(){if(data.projects.length<2){alert("Keep at least one project.");return;}if(!confirm("Delete this project and its saved assets?"))return;const p=project();for(const a of p.assets||[])await dbDel(assetKey(p.id,a.id));data.projects=data.projects.filter(x=>x.id!==p.id);data.activeProjectId=data.projects[0].id;activeScript=0;await persist();render();runProject();}
+$("projectSelect").onchange=async e=>{saveEditor();data.activeProjectId=e.target.value;activeScript=0;await persist();render();runProject();};
+$("editor").addEventListener("input",scheduleSave);
+function safeId(prefix,n){return prefix+"_"+n;}
+async function uploadFiles(files,kind){
+ const p=project();for(const file of files){const ext=file.name.split(".").pop().toLowerCase();if(kind==="model"&&!["glb","gltf","zip"].includes(ext))continue;if(kind==="texture"&&!["png","jpg","jpeg","webp"].includes(ext))continue;
+ const id=safeId(kind==="model"?"MODEL":"TEXTURE",1+Math.max(0,...(p.assets||[]).filter(a=>a.kind===kind).map(a=>Number((a.id.match(/_(\\d+)$/)||[])[1]||0))));
+ const meta={id,name:file.name,kind,type:file.type||"application/octet-stream",size:file.size,format:ext};p.assets.push(meta);await dbPut(assetKey(p.id,id),file);say("Uploaded "+file.name+" as "+id,"ok");
+ }await persist();render();
+}
+$("modelUpload").onchange=e=>{uploadFiles([...e.target.files],"model");e.target.value="";};
+$("textureUpload").onchange=e=>{uploadFiles([...e.target.files],"texture");e.target.value="";};
+async function getAssetBlob(id){return dbGet(assetKey(project().id,id));}
+async function makeRuntimeAssets(p){const map={};for(const a of p.assets||[]){const blob=await dbGet(assetKey(p.id,a.id));if(blob){if(runtimeUrls[a.id])URL.revokeObjectURL(runtimeUrls[a.id]);runtimeUrls[a.id]=URL.createObjectURL(blob);map[a.id]={id:a.id,name:a.name,kind:a.kind,url:runtimeUrls[a.id],format:a.format};}}return map;}
+function gameDocument(p,assets){
+ const code=p.scripts.map((s,i)=>({name:s.name,code:s.code,order:i}));
+ const payload=JSON.stringify({assets,code}).replace(/</g,"\\u003c");
+ return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#renderCanvas{width:100%;height:100%;margin:0;overflow:hidden;background:#8dbbe8}canvas{touch-action:none}</style><script src="https://cdn.babylonjs.com/babylon.js"><\\/script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"><\\/script></head><body><canvas id="renderCanvas"></canvas><script>
+const DATA=${payload};
+const canvas=document.getElementById("renderCanvas");
+const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true});
+const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.55,.73,.9,1);
+const camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,Math.PI/2.6,30,new BABYLON.Vector3(0,2,0),scene);camera.attachControl(canvas,true);
+const hemi=new BABYLON.HemisphericLight("hemi",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1;
+const sun=new BABYLON.DirectionalLight("sun",new BABYLON.Vector3(-1,-2,-1),scene);sun.position=new BABYLON.Vector3(20,40,20);sun.intensity=.8;
+const STUDIO={BABYLON,engine,scene,canvas,camera,assets:DATA.assets,models:{},textures:{},log:(...a)=>parent.postMessage({source:"mini-babylon",type:"ok",text:a.join(" ")},"*")};
+STUDIO.getAsset=(idOrName)=>Object.values(STUDIO.assets).find(a=>a.id===idOrName||a.name===idOrName);
+STUDIO.loadModel=async(idOrName,targetScene=scene,options={})=>{const a=STUDIO.getAsset(idOrName);if(!a||a.kind!=="model")throw new Error("Model not found: "+idOrName);if(a.format==="zip")throw new Error("ZIP model import needs extracted GLTF/GLB files; ZIP is stored for project packaging.");const result=await BABYLON.SceneLoader.ImportMeshAsync("", "", a.url,targetScene,undefined,a.format==="gltf"?".gltf":".glb");STUDIO.models[a.id]=result;return result;};
+STUDIO.loadTexture=(idOrName,targetScene=scene)=>{const a=STUDIO.getAsset(idOrName);if(!a||a.kind!=="texture")throw new Error("Texture not found: "+idOrName);const t=new BABYLON.Texture(a.url,targetScene);STUDIO.textures[a.id]=t;return t;};
+STUDIO.applyTexture=(modelIdOrName,textureIdOrName,slot="albedo")=>{const model=STUDIO.getAsset(modelIdOrName),tex=STUDIO.loadTexture(textureIdOrName);if(!model)throw new Error("Model not found: "+modelIdOrName);const loaded=STUDIO.models[model.id];if(!loaded)throw new Error("Load the model first with STUDIO.loadModel().");loaded.meshes.forEach(mesh=>{if(!mesh.material){mesh.material=new BABYLON.PBRMaterial("mat_"+mesh.name,scene);}const m=mesh.material;if(slot==="normal")m.bumpTexture=tex;else if(slot==="roughness")m.metallicTexture=tex;else if(slot==="albedo"||slot==="baseColor"){if(m.albedoTexture!==undefined)m.albedoTexture=tex;else if(m.diffuseTexture!==undefined)m.diffuseTexture=tex;}});return tex;};
+window.STUDIO=STUDIO;window.BABYLON=BABYLON;window.scene=scene;window.engine=engine;window.canvas=canvas;
+window.onerror=(msg,src,line)=>parent.postMessage({source:"mini-babylon",type:"err",text:"Line "+line+": "+msg},"*");
+(async()=>{for(const file of DATA.code){try{const fn=new Function("STUDIO","BABYLON","scene","engine","canvas","window","console",file.code+"\\\\n//# sourceURL="+file.name);await fn(STUDIO,BABYLON,scene,engine,canvas,window,console);STUDIO.log("Loaded: "+file.name);}catch(e){parent.postMessage({source:"mini-babylon",type:"err",text:file.name+": "+e.message},"*");}}engine.runRenderLoop(()=>scene.render());window.addEventListener("resize",()=>engine.resize());parent.postMessage({source:"mini-babylon",type:"ok",text:"Game running ("+DATA.code.length+" scripts)"},"*");})();
+<\\/script></body></html>`;
+}
+async function runProject(){saveEditor();await persist();clearConsole();say("Preparing "+project().name+"…");const assets=await makeRuntimeAssets(project());$("previewFrame").srcdoc=gameDocument(project(),assets);}
+async function previewAsset(asset,kind){if(kind==="texture"){const blob=await dbGet(assetKey(project().id,asset.id));const url=URL.createObjectURL(blob);$("previewFrame").srcdoc=`<html><body style="margin:0;background:#222;display:grid;place-items:center"><img src="${url}" style="max-width:100%;max-height:100%;object-fit:contain"></body></html>`;return;}const assets=await makeRuntimeAssets(project());const code=[{name:"asset-preview.js",code:`STUDIO.loadModel("${asset.id}").then(()=>{scene.createDefaultCameraOrLight(true,true,true);});`}];$("previewFrame").srcdoc=gameDocument({...project(),scripts:code},assets);}
+window.addEventListener("message",e=>{if(e.data?.source==="mini-babylon")say(e.data.text,e.data.type==="err"?"err":"ok");});
+async function exportHTML(){saveEditor();const assets=await makeRuntimeAssets(project());const html=gameDocument(project(),assets);const blob=new Blob([html],{type:"text/html"});downloadBlob(blob,project().name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".html");say("HTML exported. Note: asset Blob URLs are session URLs; use Export ZIP for portable projects.","info");}
+function downloadBlob(blob,name){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);}
+async function exportProject(){saveEditor();if(!window.JSZip){await loadJSZip();}const zip=new JSZip(),p=project();zip.file("project.json",JSON.stringify({name:p.name,id:p.id,scripts:p.scripts,assets:p.assets},null,2));const scripts=zip.folder("scripts");p.scripts.forEach((s,i)=>scripts.file(String(i+1).padStart(2,"0")+"_"+s.name,s.code));const assets=zip.folder("assets");for(const a of p.assets||[]){const blob=await dbGet(assetKey(p.id,a.id));if(blob)assets.file(a.id+"_"+a.name,blob);}const out=await zip.generateAsync({type:"blob"});downloadBlob(out,p.name.replace(/[^a-z0-9]+/gi,"-")+".zip");say("Project ZIP exported with scripts and uploaded assets.","ok");}
+function loadJSZip(){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
+async function init(){db=await openDB();const saved=await dbGet("studio-data");if(saved&&saved.projects?.length)data=saved;else{data.projects=[{id:"project-1",name:"My First Game",scripts:[{name:"game.js",code:DEFAULT_CODE}],assets:[]}];await persist();}if(!data.projects.some(p=>p.id===data.activeProjectId))data.activeProjectId=data.projects[0].id;activeScript=0;render();await runProject();say("Studio ready. Assets persist in this browser using IndexedDB.","ok");}
+init().catch(e=>say("Studio initialization failed: "+e.message,"err"));
+</script>
+</body></html>
